@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Регистрация водителя — MAX + ручной ввод</title>
+
+<script src="https://st.max.ru/js/max-web-app.js"></script>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  :root{
+    --bg:#f5f5f7; --surface:#fff; --surface2:#f0f0f3; --surface3:#e8e8ec;
+    --text:#000; --text2:#6b6b70; --text3:#9a9aa0;
+    --border:rgba(0,0,0,.08); --primary:#007aff; --primaryH:#0066d6;
+    --danger:#ff3b30; --ok:#34c759; --warn:#ff9500;
+    --r-md:12px; --r-lg:16px;
+    --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+    --top:56px; --composer-h:72px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);font-family:var(--font);color:var(--text);-webkit-font-smoothing:antialiased}
+  .app{max-width:520px;margin:0 auto;padding:calc(var(--top) + 16px) 16px calc(var(--composer-h) + 40px)}
+
+  .top-bar{position:fixed;top:0;left:0;right:0;height:var(--top);background:rgba(245,245,247,.85);
+    backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-bottom:1px solid var(--border);z-index:100}
+  .top-bar__inner{max-width:520px;height:100%;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:8px}
+  .brand{font-size:17px;font-weight:700}
+
+  .panel{background:var(--surface);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
+  .panel__title{font-size:16px;font-weight:600;margin:0 0 4px}
+  .t-caption{font-size:13px;color:var(--text2);margin:0}
+
+  .field{margin-bottom:14px}
+  .field__label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px;font-weight:500}
+  .input, .select{
+    flex:1;font-family:inherit;font-size:15px;color:var(--text);
+    background:var(--surface2);border:1px solid transparent;border-radius:var(--r-md);
+    padding:12px 14px;outline:none;transition:border-color .15s, background .15s;width:100%;
+  }
+  .input:focus,.select:focus{background:var(--surface);border-color:var(--primary)}
+  .input::placeholder{color:var(--text3)}
+  .input--error{border-color:var(--danger);background:#fff5f5}
+
+  .status-row{display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:var(--r-md);background:var(--surface2);font-size:14px}
+  .status-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+  .status--ok{background:rgba(52,199,89,.12);color:#1a7a34}
+  .status--ok .status-dot{background:var(--ok)}
+  .status--pending{background:rgba(255,149,0,.12);color:#8a5a00}
+  .status--pending .status-dot{background:var(--warn)}
+  .status--err{background:rgba(255,59,48,.1);color:#a3231b}
+  .status--err .status-dot{background:var(--danger)}
+  .status--idle{color:var(--text2)}
+  .status--idle .status-dot{background:var(--text3)}
+
+  .btn{appearance:none;border:none;font-family:inherit;font-size:15px;font-weight:600;
+    padding:12px 18px;border-radius:var(--r-md);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+    gap:8px;transition:background .15s,opacity .15s,transform .05s;user-select:none}
+  .btn:active:not(:disabled){transform:scale(.97)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .btn--primary{background:var(--primary);color:#fff;width:100%}
+  .btn--primary:hover:not(:disabled){background:var(--primaryH)}
+  .btn--secondary{background:var(--surface2);color:var(--text)}
+  .btn--secondary:hover:not(:disabled){background:var(--surface3)}
+
+  .actions-row{display:flex;gap:10px;margin-top:6px}
+  .actions-row .btn{flex:1}
+
+  .warn{display:flex;gap:10px;background:rgba(255,149,0,.12);color:#8a5a00;border:1px solid rgba(255,149,0,.3);
+    border-radius:var(--r-md);padding:10px 12px;font-size:13px;line-height:1.4;margin-bottom:16px}
+  .warn--err{background:rgba(255,59,48,.1);color:#a3231b;border-color:rgba(255,59,48,.3)}
+  .warn--info{background:rgba(0,122,255,.08);color:#0055cc;border-color:rgba(0,122,255,.2)}
+  .warn a{color:var(--primary);text-decoration:underline;cursor:pointer;font-weight:600}
+
+  .fab-group{
+    position:fixed;right:16px;bottom:calc(var(--composer-h) + 20px);
+    display:flex;flex-direction:column;gap:12px;z-index:150;
+  }
+  .fab-btn{
+    width:56px;height:56px;border-radius:50%;border:none;cursor:pointer;
+    background:transparent;color:var(--primary);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 4px 16px rgba(0,0,0,.12);
+    transition:background .15s, transform .08s, color .15s, box-shadow .15s;
+    -webkit-tap-highlight-color:transparent;
+    backdrop-filter:blur(6px);
+  }
+  .fab-btn:hover{background:rgba(0,122,255,.08)}
+  .fab-btn:active{
+    background:var(--primary);color:#fff;transform:scale(.94);
+    box-shadow:0 6px 20px rgba(0,122,255,.45);
+  }
+  .fab-btn--rec{
+    background:var(--primary);color:#fff;
+    box-shadow:0 6px 20px rgba(0,122,255,.45);
+    animation:pulse 1s infinite;
+  }
+  .fab-btn:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.65}}
+
+  .composer{
+    position:fixed;left:0;right:0;bottom:0;
+    background:rgba(245,245,247,.92);
+    backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);
+    border-top:1px solid var(--border);z-index:200;
+    padding:8px 0 calc(8px + env(safe-area-inset-bottom));
+  }
+  .composer__inner{
+    max-width:520px;margin:0 auto;padding:0 12px;
+    display:flex;align-items:flex-end;gap:8px;
+  }
+  .composer__ta{
+    flex:1;font-family:inherit;font-size:15px;color:var(--text);
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+    padding:10px 14px;outline:none;resize:none;max-height:120px;min-height:44px;line-height:1.4;
+    transition:border-color .15s;
+  }
+  .composer__ta:focus{border-color:var(--primary)}
+  .composer__ta::placeholder{color:var(--text3)}
+
+  .composer__btn{
+    flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:none;cursor:pointer;
+    background:var(--surface2);color:var(--text);display:flex;align-items:center;justify-content:center;
+    transition:background .15s, transform .05s, color .15s, opacity .15s;
+  }
+  .composer__btn:hover:not(:disabled){background:var(--surface3)}
+  .composer__btn:active:not(:disabled){transform:scale(.94)}
+  .composer__btn:disabled{opacity:.4;cursor:not-allowed}
+  .composer__btn--send{background:var(--primary);color:#fff}
+  .composer__btn--send:hover:not(:disabled){background:var(--primaryH)}
+
+  .toast{
+    position:fixed;left:50%;bottom:calc(var(--composer-h) + 20px);transform:translateX(-50%);
+    background:rgba(0,0,0,.85);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;
+    z-index:300;max-width:90vw;text-align:center;
+  }
+  .ok-text{color:var(--ok);font-size:13px;margin-top:8px}
+
+  .modal-backdrop{
+    position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:400;
+    display:flex;align-items:center;justify-content:center;padding:16px;
+  }
+  .modal{
+    background:var(--surface);border-radius:var(--r-lg);max-width:440px;width:100%;
+    padding:20px;max-height:80vh;overflow:auto;
+  }
+  .modal__title{font-size:17px;font-weight:700;margin:0 0 12px}
+  .modal__row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+  .modal__row:last-of-type{border-bottom:none}
+  .modal__key{color:var(--text2);flex-shrink:0}
+  .modal__val{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;text-align:right;word-break:break-all}
+  .modal__close{margin-top:16px;width:100%}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+/* ================= ИКОНКИ ================= */
+const MicIcon = ({size=22}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="9" y="2" width="6" height="12" rx="3"/>
+    <path d="M5 10v1a7 7 0 0 0 14 0v-1"/>
+    <line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>
+  </svg>
+);
+const StopIcon = ({size=22}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+);
+const PaperclipIcon = ({size=22}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+  </svg>
+);
+const CameraIcon = ({size=22}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/>
+    <circle cx="12" cy="13" r="4"/>
+  </svg>
+);
+const SendIcon = ({size=20}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <line x1="12" y1="19" x2="12" y2="5"/>
+    <polyline points="5 12 12 5 19 12"/>
+  </svg>
+);
+const AlertIcon = ({size=16}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/>
+    <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
+  </svg>
+);
+
+/* ================= ОКРУЖЕНИЕ ================= */
+const MAX_BRIDGE = !!(window.WebApp && window.WebApp.platform);
+const MAX_PLATFORM = MAX_BRIDGE ? window.WebApp.platform : null;
+const MAX_SUPPORTS_MIC = MAX_BRIDGE && (MAX_PLATFORM === 'android' || MAX_PLATFORM === 'web');
+
+/* ================= ЗАКРЫТИЕ ================= */
+function closeApp(showToast) {
+  try {
+    if (MAX_BRIDGE && window.WebApp && typeof window.WebApp.close === 'function') {
+      window.WebApp.close();
+      return;
+    }
+  } catch (e) {
+    console.warn('WebApp.close() failed:', e);
+  }
+  try { window.close(); } catch (e) {}
+  setTimeout(() => {
+    showToast('Браузер не даёт закрыть вкладку. Закройте вручную или вернитесь назад.');
+  }, 200);
+}
+
+/* ================= ЗАПИСЬ АУДИО (MAX) ================= */
+async function recordAudioViaMax() {
+  if (!MAX_SUPPORTS_MIC) throw new Error('Микрофон в MAX доступен только на Android и в веб-клиенте');
+  const PM = window.WebApp.PermissionsManager;
+  if (PM) {
+    const requestFn = PM.requestMicrophone || PM.requestPermission;
+    if (typeof requestFn === 'function') {
+      try { await requestFn.call(PM, 'microphone'); }
+      catch (e) { throw new Error('Пользователь отклонил доступ к микрофону'); }
+    } else {
+      throw new Error('Текущая версия MAX не поддерживает запрос микрофона через Bridge');
+    }
+  }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (e) { throw new Error('Не удалось получить доступ к микрофону: ' + e.message); }
+
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let mr;
+    try { mr = new MediaRecorder(stream); }
+    catch (e) { stream.getTracks().forEach(t => t.stop()); reject(new Error('MediaRecorder не поддерживается: ' + e.message)); return; }
+    mr.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+    mr.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      const blob = new Blob(chunks, { type: 'audio/webm' });
+      if (blob.size === 0) { reject(new Error('Запись пустая')); return; }
+      resolve(blob);
+    };
+    mr.onerror = () => { stream.getTracks().forEach(t => t.stop()); reject(new Error('Ошибка записи')); };
+    mr.start();
+    setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); }, 12000);
+  });
+}
+
+/* ================= РАСПОЗНАВАНИЕ (БРАУЗЕР) ================= */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const HAS_SR = !!SR;
+
+function recognizeViaBrowser({ lang = 'ru-RU' } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!HAS_SR) return reject(new Error('SpeechRecognition недоступен'));
+    const rec = new SR();
+    rec.lang = lang; rec.continuous = false; rec.interimResults = false; rec.maxAlternatives = 1;
+    let done = false;
+    rec.onresult = (e) => { done = true; resolve(Array.from(e.results).map(r => r[0].transcript).join(' ').trim()); };
+    rec.onerror = (e) => { if (!done) { done = true; reject(new Error(e.error || 'speech error')); } };
+    rec.onend = () => { if (!done) { done = true; resolve(''); } };
+    try { rec.start(); } catch (err) { reject(err); }
+    setTimeout(() => { try{rec.stop()}catch(_){} }, 15000);
+  });
+}
+
+async function recognizeOnce() {
+  if (MAX_BRIDGE) {
+    const blob = await recordAudioViaMax();
+    console.log('[MAX] Аудио записано, размер:', blob.size, 'байт. Отправьте на бэкенд для STT.');
+    return '';
+  }
+  return recognizeViaBrowser();
+}
+
+/* ================= ПАРСЕР ================= */
+function parseVoiceToFields(raw, current) {
+  const text = ' ' + raw.toLowerCase() + ' ';
+  const out = { ...current };
+
+  const phoneMatch = raw.match(/(?:\+?7|8)?[\s\-()]*\d{3}[\s\-()]*\d{3}[\s\-()]*\d{2}[\s\-()]*\d{2}/);
+  if (phoneMatch) {
+    let d = phoneMatch[0].replace(/\D/g,'');
+    if (d.length === 11 && (d[0]==='8'||d[0]==='7')) d = '7' + d.slice(1);
+    out.phone = '+' + d;
+  }
+  const emailMatch = raw.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+  if (emailMatch) out.email = emailMatch[0];
+  const expMatch = text.match(/(?:стаж|опыт)\D{0,10}(\d{1,2})/);
+  if (expMatch) out.experience = expMatch[1];
+  const innMatch = text.match(/(?:инн)\D{0,10}(\d{10,12})/);
+  if (innMatch) out.inn = innMatch[1];
+
+  const trMap = [
+    [/велосипед|вело/,'Велосипед'], [/самокат|скутер/,'Самокат'],
+    [/мотоцикл|мото/,'Мотоцикл'], [/пешком|пеший/,'Пешком'], [/авто|машин|легков/,'Автомобиль'],
+  ];
+  for (const [re, val] of trMap) if (re.test(text)) { out.transport = val; break; }
+
+  const fioMatch = raw.match(/([А-ЯЁ][а-яё]+)\s+([А-ЯЁ][а-яё]+)\s+([А-ЯЁ][а-яё]+)/);
+  if (fioMatch) { out.lastName = fioMatch[1]; out.firstName = fioMatch[2]; out.middleName = fioMatch[3]; }
+
+  const cityMatch = raw.match(/(?:город|городе|из)\s+([А-ЯЁ][а-яё\-]+)/i);
+  if (cityMatch) out.city = cityMatch[1].replace(/^./, c => c.toUpperCase());
+
+  const plateMatch = raw.match(/[АВЕКМНОРСТУХ]\s?\d{3}\s?[АВЕКМНОРСТУХ]{2}/i);
+  if (plateMatch) out.plate = plateMatch[0].toUpperCase();
+
+  return out;
+}
+
+/* ================= ПОЛЕ ================= */
+const Field = ({ label, name, value, onChange, placeholder, type='text', error, children }) => (
+  <div className="field">
+    <label className="field__label">{label}</label>
+    {children ? children : (
+      <input
+        className={`input ${error ? 'input--error' : ''}`}
+        type={type} value={value} placeholder={placeholder}
+        onChange={(e) => onChange(name, e.target.value)}
+      />
+    )}
+    {error && <p className="t-caption" style={{color:'var(--danger)', marginTop:4}}>{error}</p>}
+  </div>
+);
+
+/* ================= СТАТУС САМОЗАНЯТОГО ================= */
+const SelfEmployedStatus = ({ status, onCheck, inn }) => {
+  const cls = { idle:'status--idle', pending:'status--pending', ok:'status--ok', err:'status--err' }[status] || 'status--idle';
+  const label = {
+    idle:'Проверка не выполнена', pending:'Проверяем статус…',
+    ok:'Самозанятый подтверждён', err:'Не является самозанятым / ошибка'
+  }[status];
+  return (
+    <div className="field">
+      <label className="field__label">Статус самозанятого</label>
+      <div className={`status-row ${cls}`}>
+        <span className="status-dot"/>
+        <span style={{flex:1}}>{label}</span>
+        <button type="button" className="btn btn--primary" style={{width:'auto', padding:'8px 12px', fontSize:13}}
+          disabled={status === 'pending' || !inn} onClick={onCheck}>Проверить</button>
+      </div>
+      <p className="t-caption" style={{marginTop:6}}>Проверка по ИНН (демо, без бэкенда)</p>
+    </div>
+  );
+};
+
+/* ================= МОДАЛКА ОТЛАДКИ ================= */
+const DebugModal = ({ onClose }) => {
+  const wa = window.WebApp || {};
+  const user = wa.initDataUnsafe && wa.initDataUnsafe.user ? wa.initDataUnsafe.user : null;
+  const chat = wa.initDataUnsafe && wa.initDataUnsafe.chat ? wa.initDataUnsafe.chat : null;
+
+  const rows = [
+    ['Platform', wa.platform || '—'],
+    ['Version', wa.version || '—'],
+    ['User ID', user && (user.id != null) ? String(user.id) : '—'],
+    ['User name', user ? [user.first_name, user.last_name].filter(Boolean).join(' ') || '—' : '—'],
+    ['Username', user && user.username ? '@' + user.username : '—'],
+    ['Language', user && user.language_code ? user.language_code : '—'],
+    ['Chat ID', chat && chat.id != null ? String(chat.id) : '—'],
+    ['Chat type', chat && chat.type ? chat.type : '—'],
+    ['UserInfo (raw)', user ? JSON.stringify(user) : '—'],
+  ];
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={(e)=>e.stopPropagation()}>
+        <h3 className="modal__title">Информация для отладки</h3>
+        {rows.map(([k, v]) => (
+          <div className="modal__row" key={k}>
+            <span className="modal__key">{k}</span>
+            <span className="modal__val">{v}</span>
+          </div>
+        ))}
+        <button type="button" className="btn btn--primary modal__close" onClick={onClose}>Закрыть</button>
+      </div>
+    </div>
+  );
+};
+
+/* ================= ПРИЛОЖЕНИЕ ================= */
+const App = () => {
+  const initial = {
+    lastName:'', firstName:'', middleName:'',
+    phone:'', city:'', transport:'Автомобиль', plate:'',
+    experience:'', inn:'', email:''
+  };
+  const [form, setForm] = useState(initial);
+  const [errors, setErrors] = useState({});
+  const [toast, setToast] = useState('');
+  const [listening, setListening] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [micBlocked, setMicBlocked] = useState(false);
+  const [status, setStatus] = useState('idle');
+  const [debugOpen, setDebugOpen] = useState(false);
+
+  const [draft, setDraft] = useState('');
+  const taRef = useRef(null);
+  const fileRef = useRef(null);
+  const cameraRef = useRef(null);
+
+  useEffect(() => { if (MAX_BRIDGE && !MAX_SUPPORTS_MIC) setMicBlocked(true); }, []);
+
+  const showToast = (t) => { setToast(t); setTimeout(()=>setToast(''), 2500); };
+
+  const setField = (name, val) => {
+    setForm(f => ({...f, [name]: val}));
+    setErrors(e => ({...e, [name]: ''}));
+  };
+
+  const autoGrow = () => {
+    const el = taRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  };
+
+  const onMic = async () => {
+    if (listening) { setListening(false); return; }
+    if (micBlocked) { showToast('Голосовой ввод недоступен в этом окружении'); return; }
+    setListening(true);
+    try {
+      const txt = await recognizeOnce();
+      if (!txt) {
+        showToast(MAX_BRIDGE ? 'Аудио записано. Информация для отладки: см. консоль.' : 'Не расслышал');
+        return;
+      }
+      const parsed = parseVoiceToFields(txt, form);
+      const changed = Object.keys(parsed).filter(k => parsed[k] && parsed[k] !== form[k]);
+      setForm(parsed);
+      setErrors({});
+      showToast(changed.length ? `Заполнено: ${changed.join(', ')}` : 'Поля не распознаны');
+    } catch (e) {
+      showToast('Ошибка: ' + e.message);
+    } finally {
+      setListening(false);
+    }
+  };
+
+  const onAttach = () => fileRef.current && fileRef.current.click();
+  const onAttachChange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    showToast('Файл прикреплён: ' + f.name);
+    console.log('[ATTACH]', { name: f.name, size: f.size, type: f.type });
+    e.target.value = '';
+  };
+
+  const onCamera = () => cameraRef.current && cameraRef.current.click();
+  const onCameraChange = (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    showToast('Фото прикреплено: ' + f.name);
+    console.log('[CAMERA]', { name: f.name, size: f.size, type: f.type });
+    e.target.value = '';
+  };
+
+  const onSend = () => {
+    const text = draft.trim();
+    if (!text) { showToast('Введите текст'); return; }
+    const parsed = parseVoiceToFields(text, form);
+    const changed = Object.keys(parsed).filter(k => parsed[k] && parsed[k] !== form[k]);
+    if (changed.length) {
+      setForm(parsed);
+      showToast(`Применено: ${changed.join(', ')}`);
+    } else {
+      showToast('Отправлено (демо, без бэкенда)');
+    }
+    console.log('SEND', { text });
+    setDraft('');
+    if (taRef.current) taRef.current.style.height = 'auto';
+  };
+
+  const checkSelfEmployed = () => {
+    if (!form.inn) { showToast('Введите ИНН'); return; }
+    setStatus('pending');
+    setTimeout(() => {
+      setStatus(form.inn.length === 12 ? 'ok' : 'err');
+      showToast('Проверка завершена (демо)');
+    }, 900);
+  };
+
+  const validate = () => {
+    const e = {};
+    if (!form.lastName.trim()) e.lastName = 'Укажите фамилию';
+    if (!form.firstName.trim()) e.firstName = 'Укажите имя';
+    if (!/^\+7\d{10}$/.test(form.phone)) e.phone = 'Телефон +7XXXXXXXXXX';
+    if (!form.city.trim()) e.city = 'Укажите город';
+    if (!form.transport) e.transport = 'Выберите транспорт';
+    if (!form.experience || +form.experience < 0) e.experience = 'Стаж числом';
+    if (!/^\d{10,12}$/.test(form.inn)) e.inn = 'ИНН 10 или 12 цифр';
+    if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = 'Некорректный email';
+    if (status !== 'ok') e.status = 'Подтвердите статус самозанятого';
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  };
+
+  const submit = (ev) => {
+    ev.preventDefault();
+    if (!validate()) { showToast('Проверьте поля'); return; }
+    console.log('SUBMIT (бэкенда нет):', { ...form, selfEmployed: true });
+    setSubmitted(true);
+    showToast('Заявка отправлена (демо)');
+  };
+
+  const handleClose = () => closeApp(showToast);
+
+  return (
+    <React.Fragment>
+      <div className="top-bar">
+        <div className="top-bar__inner">
+          <span className="brand">&lt;Branding area&gt; Регистрация водителя</span>
+        </div>
+      </div>
+
+      <div className="app">
+        {micBlocked && (
+          <div className="warn warn--err">
+            <span><AlertIcon/></span>
+            <span>Голосовой ввод в MAX доступен только на Android и в веб-клиенте. Используйте ручной ввод.</span>
+          </div>
+        )}
+        {!MAX_BRIDGE && !HAS_SR && (
+          <div className="warn">
+            <span><AlertIcon/></span>
+            <span>SpeechRecognition не поддерживается. Ручной ввод работает.</span>
+          </div>
+        )}
+        {MAX_BRIDGE && MAX_SUPPORTS_MIC && (
+          <div className="warn warn--info">
+            <span>ℹ️</span>
+            <span>MAX Bridge подключён.{' '}
+              <a href="#" onClick={(e)=>{ e.preventDefault(); setDebugOpen(true); }}>Информация для отладки</a>
+            </span>
+          </div>
+        )}
+
+        <form onSubmit={submit} className="panel">
+          <h2 className="panel__title">Данные</h2>
+          <p className="t-caption" style={{marginBottom:14}}>
+            Ввод вручную или голосом. Внизу — текстовое поле, стрелка отправляет.
+          </p>
+
+          <Field label="Фамилия" name="lastName" value={form.lastName} onChange={setField} placeholder="Иванов" error={errors.lastName} />
+          <Field label="Имя" name="firstName" value={form.firstName} onChange={setField} placeholder="Иван" error={errors.firstName} />
+          <Field label="Отчество" name="middleName" value={form.middleName} onChange={setField} placeholder="Иванович" />
+
+          <Field label="Телефон" name="phone" value={form.phone} onChange={setField} placeholder="+79001234567" type="tel" error={errors.phone} />
+          <Field label="Город" name="city" value={form.city} onChange={setField} placeholder="Москва" error={errors.city} />
+
+          <Field label="Транспорт" name="transport" value={form.transport} onChange={setField} error={errors.transport}>
+            <select className="select" value={form.transport} onChange={(e)=>setField('transport', e.target.value)}>
+              <option>Автомобиль</option><option>Велосипед</option><option>Самокат</option>
+              <option>Мотоцикл</option><option>Пешком</option>
+            </select>
+          </Field>
+
+          <Field label="Номер ТС" name="plate" value={form.plate} onChange={setField} placeholder="А123ВС77" />
+          <Field label="Стаж, лет" name="experience" value={form.experience} onChange={setField} placeholder="3" type="number" error={errors.experience} />
+          <Field label="ИНН" name="inn" value={form.inn} onChange={setField} placeholder="12 цифр" error={errors.inn} />
+
+          <SelfEmployedStatus status={status} onCheck={checkSelfEmployed} inn={form.inn} />
+          {errors.status && <p className="t-caption" style={{color:'var(--danger)', marginTop:-8, marginBottom:12}}>{errors.status}</p>}
+
+          <Field label="Email (необязательно)" name="email" value={form.email} onChange={setField} placeholder="you@example.com" type="email" error={errors.email} />
+
+          <div className="actions-row">
+            <button type="submit" className="btn btn--primary">Отправить заявку</button>
+            <button type="button" className="btn btn--secondary" onClick={handleClose}>Закрыть</button>
+          </div>
+          {submitted && <p className="ok-text">✓ Заявка отправлена (демо, без бэкенда)</p>}
+        </form>
+      </div>
+
+      <div className="fab-group">
+        <button type="button" className={`fab-btn ${listening ? 'fab-btn--rec' : ''}`}
+          title={listening ? 'Остановить' : 'Голосом'} onClick={onMic} disabled={micBlocked}>
+          {listening ? <StopIcon /> : <MicIcon />}
+        </button>
+        <button type="button" className="fab-btn" title="Прикрепить файл" onClick={onAttach}>
+          <PaperclipIcon />
+        </button>
+        <button type="button" className="fab-btn" title="Сделать фото" onClick={onCamera}>
+          <CameraIcon />
+        </button>
+      </div>
+
+      <input ref={fileRef} type="file" hidden accept="image/*,audio/*,.pdf,.txt,.doc,.docx" onChange={onAttachChange} />
+      <input ref={cameraRef} type="file" hidden accept="image/*" capture="environment" onChange={onCameraChange} />
+
+      <div className="composer">
+        <div className="composer__inner">
+          <textarea
+            ref={taRef}
+            className="composer__ta"
+            placeholder="Сообщение или голосовая команда…"
+            rows={1}
+            value={draft}
+            onChange={(e)=>{ setDraft(e.target.value); autoGrow(); }}
+            onKeyDown={(e)=>{ if (e.key==='Enter' && !e.shiftKey) { e.preventDefault(); onSend(); } }}
+          />
+          <button type="button" className="composer__btn composer__btn--send"
+            title="Отправить" onClick={onSend}>
+            <SendIcon size={20}/>
+          </button>
+        </div>
+      </div>
+
+      {debugOpen && <DebugModal onClose={()=>setDebugOpen(false)} />}
+      {toast && <div className="toast">{toast}</div>}
+    </React.Fragment>
+  );
+};
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
