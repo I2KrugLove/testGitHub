@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Регистрация водителя — MAX + ручной ввод</title>
+<title>Сервисы — MAX</title>
 
 <script src="https://st.max.ru/js/max-web-app.js"></script>
 <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
@@ -16,7 +16,7 @@
     --text:#000; --text2:#6b6b70; --text3:#9a9aa0;
     --border:rgba(0,0,0,.08); --primary:#007aff; --primaryH:#0066d6;
     --danger:#ff3b30; --ok:#34c759; --warn:#ff9500;
-    --r-md:12px; --r-lg:16px;
+    --r-md:12px; --r-lg:16px; --r-xl:22px;
     --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
     --top:56px; --composer-h:72px;
   }
@@ -29,11 +29,64 @@
     border-bottom:1px solid var(--border);z-index:100}
   .top-bar__inner{max-width:520px;height:100%;margin:0 auto;padding:0 16px;display:flex;align-items:center;gap:8px}
   .brand{font-size:17px;font-weight:700}
+  .back-btn{appearance:none;border:none;background:var(--surface2);color:var(--text);width:34px;height:34px;
+    border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;
+    transition:background .15s}
+  .back-btn:hover{background:var(--surface3)}
 
   .panel{background:var(--surface);border-radius:var(--r-lg);padding:16px;margin-bottom:16px}
   .panel__title{font-size:16px;font-weight:600;margin:0 0 4px}
   .t-caption{font-size:13px;color:var(--text2);margin:0}
 
+  /* ===== ГЛАВНЫЙ ЭКРАН: СЕТКА ОПЦИЙ 2 КОЛОНКИ ===== */
+  .hub-intro{text-align:center;margin:8px 0 22px}
+  .hub-intro h1{font-size:22px;font-weight:800;margin:0 0 6px;letter-spacing:-.02em}
+  .hub-intro p{font-size:14px;color:var(--text2);margin:0}
+
+  .hub-grid{
+    display:grid;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+    gap:14px;
+  }
+  .hub-card{
+    appearance:none;border:1px solid var(--border);font-family:inherit;text-align:left;
+    background:var(--surface);border-radius:var(--r-xl);padding:18px 16px 16px;
+    cursor:pointer;display:flex;flex-direction:column;gap:12px;
+    transition:transform .12s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+    -webkit-tap-highlight-color:transparent;
+    position:relative;overflow:hidden;
+  }
+  .hub-card::after{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(140deg, rgba(255,255,255,.55), transparent 55%);
+    opacity:0;transition:opacity .18s;
+  }
+  .hub-card:hover{
+    transform:translateY(-3px);
+    box-shadow:0 10px 26px rgba(0,0,0,.10);
+    border-color:rgba(0,122,255,.35);
+  }
+  .hub-card:hover::after{opacity:1}
+  .hub-card:active{transform:scale(.97);box-shadow:0 4px 12px rgba(0,0,0,.10)}
+
+  .hub-icon{
+    width:56px;height:56px;border-radius:18px;display:flex;align-items:center;justify-content:center;
+    flex-shrink:0;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.16);
+  }
+  .hub-card__title{font-size:15px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+  .hub-card__desc{font-size:12.5px;color:var(--text2);line-height:1.35;margin-top:-6px}
+  .hub-card__arrow{
+    align-self:flex-end;margin-top:auto;color:var(--text3);
+    transition:transform .18s, color .18s;
+  }
+  .hub-card:hover .hub-card__arrow{transform:translateX(3px);color:var(--primary)}
+
+  .hub-ic-delivery{background:linear-gradient(140deg,#34c759,#2aa84a)}
+  .hub-ic-courier{background:linear-gradient(140deg,#007aff,#0055cc)}
+  .hub-ic-rider{background:linear-gradient(140deg,#ff9500,#e07d00)}
+  .hub-ic-passenger{background:linear-gradient(140deg,#af52de,#8330b8)}
+
+  /* ===== ФОРМА ===== */
   .field{margin-bottom:14px}
   .field__label{display:block;font-size:13px;color:var(--text2);margin-bottom:6px;font-weight:500}
   .input, .select{
@@ -195,11 +248,65 @@ const AlertIcon = ({size=16}) => (
     <line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/>
   </svg>
 );
+const BackIcon = ({size=18}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="15 18 9 12 15 6"/>
+  </svg>
+);
+const ChevronRight = ({size=18}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <polyline points="9 6 15 12 9 18"/>
+  </svg>
+);
+
+/* Пиктограммы направлений */
+const BoxIcon = ({size=26}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M21 8 12 3 3 8v8l9 5 9-5z"/>
+    <path d="M3 8l9 5 9-5"/>
+    <path d="M12 13v8"/>
+  </svg>
+);
+const CourierIcon = ({size=26}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M3 7h10v9H3z"/>
+    <path d="M13 10h4l3 3v3h-7"/>
+    <circle cx="7" cy="18" r="1.6"/>
+    <circle cx="17" cy="18" r="1.6"/>
+    <path d="M6 4h5"/>
+  </svg>
+);
+const RiderIcon = ({size=26}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="6" cy="17" r="3"/>
+    <circle cx="18" cy="17" r="3"/>
+    <path d="M6 17h6l3-7h-4"/>
+    <path d="M15 10h3l2 4"/>
+    <circle cx="14" cy="5" r="1.6"/>
+  </svg>
+);
+const PassengerIcon = ({size=26}) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="9" cy="8" r="3"/>
+    <path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/>
+    <path d="M16 5.5a2.5 2.5 0 0 1 0 5"/>
+    <path d="M17.5 14c2.1.8 3.5 2.8 3.5 5.2"/>
+  </svg>
+);
 
 /* ================= ОКРУЖЕНИЕ ================= */
 const MAX_BRIDGE = !!(window.WebApp && window.WebApp.platform);
 const MAX_PLATFORM = MAX_BRIDGE ? window.WebApp.platform : null;
 const MAX_SUPPORTS_MIC = MAX_BRIDGE && (MAX_PLATFORM === 'android' || MAX_PLATFORM === 'web');
+
+/* Определение мессенджера для отладки */
+function detectMessenger(){
+  const wa = window.WebApp || {};
+  if (wa.platform) return 'MAX (WebApp Bridge)';
+  if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData !== undefined) return 'Telegram WebApp';
+  if (window.VKWebApp) return 'VK Mini Apps';
+  return 'Браузер (не мессенджер)';
+}
 
 /* ================= ЗАКРЫТИЕ ================= */
 function closeApp(showToast) {
@@ -356,10 +463,15 @@ const DebugModal = ({ onClose }) => {
   const wa = window.WebApp || {};
   const user = wa.initDataUnsafe && wa.initDataUnsafe.user ? wa.initDataUnsafe.user : null;
   const chat = wa.initDataUnsafe && wa.initDataUnsafe.chat ? wa.initDataUnsafe.chat : null;
+  const messenger = detectMessenger();
 
   const rows = [
+    ['Мессенджер', messenger],
+    ['Bridge', MAX_BRIDGE ? 'подключён' : 'нет'],
     ['Platform', wa.platform || '—'],
     ['Version', wa.version || '—'],
+    ['Микрофон (голос)', MAX_SUPPORTS_MIC ? 'доступен' : 'нет'],
+    ['SpeechRecognition', HAS_SR ? 'есть (браузер)' : 'нет'],
     ['User ID', user && (user.id != null) ? String(user.id) : '—'],
     ['User name', user ? [user.first_name, user.last_name].filter(Boolean).join(' ') || '—' : '—'],
     ['Username', user && user.username ? '@' + user.username : '—'],
@@ -385,8 +497,8 @@ const DebugModal = ({ onClose }) => {
   );
 };
 
-/* ================= ПРИЛОЖЕНИЕ ================= */
-const App = () => {
+/* ================= ФОРМА РЕГИСТРАЦИИ ВОДИТЕЛЯ ================= */
+const DriverForm = ({ onBack, showToast, setDebugOpen }) => {
   const initial = {
     lastName:'', firstName:'', middleName:'',
     phone:'', city:'', transport:'Автомобиль', plate:'',
@@ -394,12 +506,10 @@ const App = () => {
   };
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState({});
-  const [toast, setToast] = useState('');
   const [listening, setListening] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [micBlocked, setMicBlocked] = useState(false);
   const [status, setStatus] = useState('idle');
-  const [debugOpen, setDebugOpen] = useState(false);
 
   const [draft, setDraft] = useState('');
   const taRef = useRef(null);
@@ -407,8 +517,6 @@ const App = () => {
   const cameraRef = useRef(null);
 
   useEffect(() => { if (MAX_BRIDGE && !MAX_SUPPORTS_MIC) setMicBlocked(true); }, []);
-
-  const showToast = (t) => { setToast(t); setTimeout(()=>setToast(''), 2500); };
 
   const setField = (name, val) => {
     setForm(f => ({...f, [name]: val}));
@@ -514,13 +622,7 @@ const App = () => {
 
   return (
     <React.Fragment>
-      <div className="top-bar">
-        <div className="top-bar__inner">
-          <span className="brand">&lt;Branding area&gt; Регистрация водителя</span>
-        </div>
-      </div>
-
-      <div className="app">
+      <div className="app" style={{paddingBottom: 'calc(var(--composer-h) + 40px)'}}>
         {micBlocked && (
           <div className="warn warn--err">
             <span><AlertIcon/></span>
@@ -543,7 +645,7 @@ const App = () => {
         )}
 
         <form onSubmit={submit} className="panel">
-          <h2 className="panel__title">Данные</h2>
+          <h2 className="panel__title">Данные курьера</h2>
           <p className="t-caption" style={{marginBottom:14}}>
             Ввод вручную или голосом. Внизу — текстовое поле, стрелка отправляет.
           </p>
@@ -612,6 +714,89 @@ const App = () => {
           </button>
         </div>
       </div>
+    </React.Fragment>
+  );
+};
+
+/* ================= ГЛАВНЫЙ ЭКРАН (СЕТКА ОПЦИЙ) ================= */
+const HUB_ITEMS = [
+  { id:'delivery', title:'Доставка', desc:'Отправить или получить посылку', Icon: BoxIcon, cls:'hub-ic-delivery' },
+  { id:'courier', title:'Курьер', desc:'Стать курьером сервиса', Icon: CourierIcon, cls:'hub-ic-courier' },
+  { id:'rider', title:'Попутчик-водитель', desc:'Подвозить пассажиров', Icon: RiderIcon, cls:'hub-ic-rider' },
+  { id:'passenger', title:'Попутчик-пассажир', desc:'Найти попутную машину', Icon: PassengerIcon, cls:'hub-ic-passenger' },
+];
+
+const HubScreen = ({ onSelect, showToast }) => {
+  const handleClick = (item) => {
+    if (item.id === 'courier') { onSelect('courier'); return; }
+    showToast(`«${item.title}» — раздел в разработке (демо)`);
+  };
+  return (
+    <div className="app">
+      <div className="hub-intro">
+        <h1>Куда отправимся?</h1>
+        <p>Выберите подходящий сценарий</p>
+      </div>
+
+      <div className="hub-grid">
+        {HUB_ITEMS.map(({ id, title, desc, Icon, cls }) => (
+          <button key={id} type="button" className="hub-card" onClick={() => handleClick({ id, title })}>
+            <span className={`hub-icon ${cls}`}><Icon /></span>
+            <span className="hub-card__title">{title}</span>
+            <span className="hub-card__desc">{desc}</span>
+            <span className="hub-card__arrow"><ChevronRight size={18}/></span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ================= ПРИЛОЖЕНИЕ ================= */
+const App = () => {
+  const [screen, setScreen] = useState('hub');
+  const [toast, setToast] = useState('');
+  const [debugOpen, setDebugOpen] = useState(false);
+
+  const showToast = (t) => { setToast(t); setTimeout(()=>setToast(''), 2500); };
+
+  return (
+    <React.Fragment>
+      <div className="top-bar">
+        <div className="top-bar__inner">
+          {screen === 'courier' && (
+            <button type="button" className="back-btn" onClick={() => setScreen('hub')} title="Назад">
+              <BackIcon />
+            </button>
+          )}
+          <span className="brand">&lt;Branding area&gt; {screen === 'courier' ? 'Курьер' : 'Сервисы'}</span>
+        </div>
+      </div>
+
+      {screen === 'hub' ? (
+        <HubScreen
+          onSelect={(s) => setScreen(s)}
+          showToast={showToast}
+        />
+      ) : (
+        <DriverForm
+          onBack={() => setScreen('hub')}
+          showToast={showToast}
+          setDebugOpen={setDebugOpen}
+        />
+      )}
+
+      {screen === 'hub' && (
+        <div style={{position:'fixed',left:0,right:0,bottom:0,background:'rgba(245,245,247,.92)',
+          backdropFilter:'saturate(180%) blur(20px)',WebkitBackdropFilter:'saturate(180%) blur(20px)',
+          borderTop:'1px solid var(--border)',zIndex:200,padding:'10px 0 calc(10px + env(safe-area-inset-bottom))'}}>
+          <div style={{maxWidth:520,margin:'0 auto',padding:'0 16px'}}>
+            <button type="button" className="btn btn--primary" onClick={() => setDebugOpen(true)}>
+              Информация для отладки
+            </button>
+          </div>
+        </div>
+      )}
 
       {debugOpen && <DebugModal onClose={()=>setDebugOpen(false)} />}
       {toast && <div className="toast">{toast}</div>}
