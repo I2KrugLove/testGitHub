@@ -326,6 +326,13 @@ function detectMessenger(){
   return 'Браузер (не мессенджер)';
 }
 
+/* initData, предоставляемое мессенджером при запуске мини-приложения */
+function getInitData(){
+  if (window.WebApp && typeof window.WebApp.initData === 'string') return window.WebApp.initData;
+  if (window.Telegram && window.Telegram.WebApp && typeof window.Telegram.WebApp.initData === 'string') return window.Telegram.WebApp.initData;
+  return '';
+}
+
 /* ================= ЗАКРЫТИЕ ================= */
 function closeApp(showToast) {
   try {
@@ -482,6 +489,17 @@ const DebugModal = ({ onClose }) => {
   const user = wa.initDataUnsafe && wa.initDataUnsafe.user ? wa.initDataUnsafe.user : null;
   const chat = wa.initDataUnsafe && wa.initDataUnsafe.chat ? wa.initDataUnsafe.chat : null;
   const messenger = detectMessenger();
+  const initData = getInitData();
+
+  const [baseURL, setBaseURL] = useState('загрузка…');
+  useEffect(() => {
+    let cancelled = false;
+    fetch('./baseurl.conf', { cache: 'no-store' })
+      .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then(t => { if (!cancelled) setBaseURL(t.trim() || '— (пусто)'); })
+      .catch(e => { if (!cancelled) setBaseURL('не удалось прочитать: ' + e.message); });
+    return () => { cancelled = true; };
+  }, []);
 
   const rows = [
     ['Мессенджер', messenger],
@@ -496,6 +514,8 @@ const DebugModal = ({ onClose }) => {
     ['Language', user && user.language_code ? user.language_code : '—'],
     ['Chat ID', chat && chat.id != null ? String(chat.id) : '—'],
     ['Chat type', chat && chat.type ? chat.type : '—'],
+    ['baseURL (baseurl.conf)', baseURL],
+    ['initData', initData || '— (пусто)'],
     ['UserInfo (raw)', user ? JSON.stringify(user) : '—'],
   ];
 
